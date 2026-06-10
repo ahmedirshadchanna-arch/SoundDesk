@@ -1,0 +1,8 @@
+{
+  "name": "sounddesk",
+  "version": "1.0.0",
+  "description": "Professional silent background office recorder with Zoom meeting capture",
+  "main": "main.js",
+  "author": "Ahmed",
+  "license": "MIT"
+}

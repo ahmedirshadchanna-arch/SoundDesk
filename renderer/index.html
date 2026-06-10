@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoundDesk — Professional Office Recorder</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0a0e1a;
+    --bg-secondary: #111827;
+    --bg-card: #1a2236;
+    --bg-card-hover: #1e2944;
+    --bg-elevated: #243049;
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(99,179,237,0.4);
+    --text-primary: #f0f4fc;
+    --text-secondary: #8b99b5;
+    --text-muted: #5a6a8a;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59,130,246,0.25);
+    --accent-hover: #60a5fa;
+    --danger: #ef4444;
+    --danger-glow: rgba(239,68,68,0.25);
+    --success: #10b981;
+    --success-glow: rgba(16,185,129,0.25);
+    --warning: #f59e0b;
+    --warning-glow: rgba(245,158,11,0.2);
+    --zoom-accent: #2d8cff;
+    --zoom-glow: rgba(45,140,255,0.25);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+    --shadow-lg: 0 12px 48px rgba(0,0,0,0.5);
+    --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%; left: -20%;
+    width: 80vw; height: 80vh;
+    background: radial-gradient(ellipse, rgba(59,130,246,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%; right: -15%;
+    width: 70vw; height: 70vh;
+    background: radial-gradient(ellipse, rgba(16,185,129,0.04) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 3px; }
+
+  .app-wrapper {
+    position: relative; z-index: 1;
+    max-width: 1360px; margin: 0 auto;
+    padding: 24px 28px 60px;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(59,130,246,0.3);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+  @keyframes logoPulse {
+    0%, 100% { box-shadow: 0 4px 16px rgba(59,130,246,0.3); }
+    50% { box-shadow: 0 4px 24px rgba(139,92,246,0.4); }
+  }
+  .header h1 {
+    font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--text-primary), var(--accent-hover));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header h1 span { font-weight: 300; opacity: 0.7; }
+  .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 100px;
+    font-size: 0.78rem; font-weight: 500; color: var(--text-secondary);
+    transition: var(--transition);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-muted); transition: var(--transition);
+  }
+  .status-pill.recording .status-dot {
+    background: var(--danger); box-shadow: 0 0 8px var(--danger-glow);
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+  .status-pill.recording { color: var(--danger); border-color: rgba(239,68,68,0.2); }
+  .status-pill.scheduled .status-dot { background: var(--warning); box-shadow: 0 0 8px var(--warning-glow); }
+  .status-pill.scheduled { color: var(--warning); border-color: rgba(245,158,11,0.2); }
+  @keyframes pulse-dot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.5); opacity: 0.6; }
+  }
+
+  .db-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 100px;
+    font-size: 0.68rem; font-weight: 500; color: var(--text-muted);
+  }
+  .db-pill .db-icon { font-size: 10px; }
+
+  .clock {
+    font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);
+    font-variant-numeric: tabular-nums; min-width: 65px; text-align: right;
+  }
+
+  /* ===== MAIN GRID ===== */
+  .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; transition: var(--transition);
+  }
+  .card:hover { border-color: rgba(255,255,255,0.1); }
+  .card.recording-active { border-color: rgba(239,68,68,0.3); box-shadow: 0 0 30px rgba(239,68,68,0.05); }
+  .card.zoom-active { border-color: rgba(45,140,255,0.3); box-shadow: 0 0 30px rgba(45,140,255,0.05); }
+  .card-full { grid-column: 1 / -1; }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 8px;
+  }
+  .card-title { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 600; }
+  .card-title .icon {
+    width: 32px; height: 32px; border-radius: var(--radius-xs);
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  .icon-mic { background: rgba(59,130,246,0.12); }
+  .icon-zoom { background: rgba(45,140,255,0.12); }
+  .icon-schedule { background: rgba(245,158,11,0.12); }
+  .icon-archive { background: rgba(16,185,129,0.12); }
+  .icon-settings { background: rgba(139,92,246,0.12); }
+  .icon-log { background: rgba(99,102,241,0.12); }
+
+  .badge { padding: 3px 10px; border-radius: 100px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-rec { background: rgba(239,68,68,0.15); color: var(--danger); animation: badgePulse 2s ease-in-out infinite; }
+  .badge-idle { background: rgba(139,153,181,0.12); color: var(--text-secondary); }
+  .badge-zoom { background: rgba(45,140,255,0.15); color: var(--zoom-accent); animation: badgePulse 2s ease-in-out infinite; }
+  .badge-saved { background: rgba(16,185,129,0.12); color: var(--success); }
+  @keyframes badgePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+  /* ===== VISUALIZER ===== */
+  .visualizer-wrap {
+    position: relative; width: 100%; height: 100px;
+    border-radius: var(--radius-sm); overflow: hidden;
+    margin-bottom: 18px; background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+  }
+  .visualizer-wrap canvas { width: 100%; height: 100%; display: block; }
+  .viz-label { position: absolute; bottom: 8px; left: 10px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.35); }
+  .viz-size { position: absolute; bottom: 8px; right: 10px; font-size: 0.62rem; font-weight: 500; color: rgba(255,255,255,0.25); font-variant-numeric: tabular-nums; }
+
+  /* ===== TIMER ===== */
+  .timer-display { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); text-align: center; margin-bottom: 6px; letter-spacing: 0.02em; }
+  .timer-sub { font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-bottom: 18px; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 22px; border: none; border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: var(--transition); outline: none;
+    position: relative; overflow: hidden;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #6366f1); color: white; box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 24px var(--accent-glow); filter: brightness(1.1); }
+  .btn-danger { background: linear-gradient(135deg, var(--danger), #dc2626); color: white; box-shadow: 0 4px 16px var(--danger-glow); }
+  .btn-danger:hover:not(:disabled) { box-shadow: 0 6px 24px var(--danger-glow); filter: brightness(1.1); }
+  .btn-success { background: linear-gradient(135deg, var(--success), #059669); color: white; box-shadow: 0 4px 16px var(--success-glow); }
+  .btn-success:hover:not(:disabled) { filter: brightness(1.1); }
+  .btn-zoom { background: linear-gradient(135deg, var(--zoom-accent), #1a6dd4); color: white; box-shadow: 0 4px 16px var(--zoom-glow); }
+  .btn-zoom:hover:not(:disabled) { box-shadow: 0 6px 24px var(--zoom-glow); filter: brightness(1.1); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover:not(:disabled) { background: var(--bg-elevated); color: var(--text-primary); }
+  .btn-sm { padding: 6px 14px; font-size: 0.75rem; border-radius: var(--radius-xs); }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-xs); }
+  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ===== INPUTS ===== */
+  .input-group { margin-bottom: 14px; }
+  .input-group label { display: block; font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+  .input-row { display: flex; align-items: center; gap: 10px; }
+  input[type="time"], select {
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-xs); padding: 8px 12px;
+    color: var(--text-primary); font-family: inherit; font-size: 0.85rem;
+    outline: none; transition: var(--transition);
+  }
+  input[type="time"]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+  /* ===== TOGGLE ===== */
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .toggle-wrap:last-child { border-bottom: none; }
+  .toggle-label { font-size: 0.82rem; color: var(--text-secondary); }
+  .toggle { position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--bg-elevated); cursor: pointer; transition: var(--transition); border: 1px solid var(--border); flex-shrink: 0; }
+  .toggle.active { background: var(--accent); border-color: var(--accent); }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; transition: var(--transition); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+  .toggle.active::after { left: 23px; }
+
+  /* ===== RECORDING LIST ===== */
+  .recordings-list { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .rec-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); transition: var(--transition); }
+  .rec-item:hover { background: var(--bg-elevated); border-color: rgba(255,255,255,0.1); }
+  .rec-item .rec-icon { width: 36px; height: 36px; border-radius: var(--radius-xs); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .rec-icon.mic-type { background: rgba(59,130,246,0.1); }
+  .rec-icon.zoom-type { background: rgba(45,140,255,0.1); }
+  .rec-info { flex: 1; min-width: 0; }
+  .rec-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+  .rec-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .rec-empty { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 0.85rem; }
+  .rec-empty .empty-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.4; }
+  .inline-player { width: 100%; margin-top: 8px; padding: 8px 12px; background: rgba(0,0,0,0.2); border-radius: var(--radius-xs); display: none; }
+  .inline-player.visible { display: block; }
+  .inline-player audio { width: 100%; height: 32px; }
+
+  /* ===== STATS BAR ===== */
+  .stats-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .stat-item { display: flex; flex-direction: column; padding: 14px 18px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); flex: 1; min-width: 110px; transition: var(--transition); }
+  .stat-item:hover { border-color: rgba(255,255,255,0.1); }
+  .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); }
+  .stat-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* ===== TOAST ===== */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--text-primary); box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease-out; max-width: 380px; pointer-events: auto; backdrop-filter: blur(12px); }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  .toast.warning { border-left: 3px solid var(--warning); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ===== LEVEL METER ===== */
+  .level-meter { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .level-meter label { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; min-width: 36px; }
+  .meter-bar { flex: 1; height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--success), var(--warning), var(--danger)); border-radius: 3px; transition: width 0.08s linear; }
+  .meter-db { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+
+  /* ===== SCHEDULE DAYS ===== */
+  .days-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .day-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: var(--transition); display: flex; align-items: center; justify-content: center; }
+  .day-btn.active { background: var(--accent); color: white; border-color: var(--accent); box-shadow: 0 2px 8px var(--accent-glow); }
+  .day-btn:hover { border-color: var(--accent); }
+
+  /* ===== QUALITY SELECTOR ===== */
+  .quality-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .q-opt { padding: 8px 16px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: 0.78rem; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: var(--transition); }
+  .q-opt.active { background: rgba(59,130,246,0.12); border-color: var(--accent); color: var(--accent); }
+  .q-opt:hover { border-color: rgba(255,255,255,0.15); }
+  .q-opt .q-sub { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* ===== ACTIVITY LOG ===== */
+  .log-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .log-entry { display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; font-size: 0.72rem; color: var(--text-secondary); border-radius: var(--radius-xs); transition: var(--transition); }
+  .log-entry:hover { background: rgba(255,255,255,0.02); }
+  .log-time { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 58px; }
+  .log-icon { flex-shrink: 0; }
+  .log-msg { flex: 1; word-break: break-word; }
+
+  /* ===== STORAGE INDICATOR ===== */
+  .storage-bar { margin-top: 10px; padding: 10px 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .storage-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .storage-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .storage-value { font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; }
+  .storage-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+  .storage-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); border-radius: 2px; transition: width 0.5s ease; }
+
+  /* ===== FOLDER DISPLAY ===== */
+  .folder-display {
+    padding: 16px; background: rgba(16,185,129,0.06);
+    border: 2px solid rgba(16,185,129,0.2); border-radius: var(--radius-sm);
+    text-align: center; margin-bottom: 14px;
+  }
+  .folder-display .folder-icon { font-size: 1.6rem; margin-bottom: 6px; }
+  .folder-display .folder-text { font-size: 0.78rem; color: var(--text-secondary); }
+  .folder-display .folder-path { font-size: 0.72rem; color: var(--success); margin-top: 6px; word-break: break-all; font-weight: 600; }
+  .folder-display .folder-btn { margin-top: 10px; }
+
+  /* ===== INFO BANNER ===== */
+  .info-banner { padding: 14px 16px; background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.15); border-radius: var(--radius-sm); font-size: 0.75rem; color: var(--text-secondary); line-height: 1.6; margin-top: 14px; }
+  .info-banner strong { color: var(--accent-hover); }
+
+  @media (max-width: 600px) {
+    .app-wrapper { padding: 12px 14px 40px; }
+    .header h1 { font-size: 1.2rem; }
+    .timer-display { font-size: 1.6rem; }
+    .main-grid { gap: 16px; }
+    .card { padding: 18px; }
+    .stats-bar { gap: 8px; }
+    .stat-item { padding: 10px 12px; min-width: 80px; }
+    .stat-value { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-icon">🎙️</div>
+      <h1>SoundDesk <span>Desktop</span></h1>
+    </div>
+    <div class="header-right">
+      <div class="db-pill" id="storagePill">
+        <span class="db-icon">💾</span>
+        <span id="storageText">Documents\SoundDesk</span>
+      </div>
+      <div class="status-pill" id="globalStatus">
+        <div class="status-dot"></div>
+        <span id="globalStatusText">Idle</span>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-value" id="statTotalRec">0</div>
+      <div class="stat-label">Total Recordings</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statMicRec">0</div>
+      <div class="stat-label">Mic Recordings</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statZoomRec">0</div>
+      <div class="stat-label">Zoom / System</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statTotalDuration">0m</div>
+      <div class="stat-label">Total Duration</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="statTotalSize">0 B</div>
+      <div class="stat-label">Storage Used</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- MIC RECORDER CARD -->
+    <div class="card" id="micCard">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-mic">🎤</div>
+          Microphone Recorder
+        </div>
+        <span class="badge badge-idle" id="micBadge">IDLE</span>
+      </div>
+      <div class="visualizer-wrap">
+        <canvas id="micCanvas"></canvas>
+        <div class="viz-label">Mic Waveform</div>
+        <div class="viz-size" id="micSize"></div>
+      </div>
+      <div class="level-meter">
+        <label>Level</label>
+        <div class="meter-bar"><div class="meter-fill" id="micMeter"></div></div>
+        <span class="meter-db" id="micDb">-∞ dB</span>
+      </div>
+      <div class="timer-display" id="micTimer">00:00:00</div>
+      <div class="timer-sub" id="micTimerSub">Ready to record</div>
+      <div class="controls">
+        <button class="btn btn-primary" id="micStartBtn" onclick="toggleMicRecording()">● Start Recording</button>
+        <button class="btn btn-ghost btn-sm" id="micPauseBtn" onclick="pauseMicRecording()" style="display:none;">⏸ Pause</button>
+      </div>
+    </div>
+
+    <!-- ZOOM / SYSTEM AUDIO CARD -->
+    <div class="card" id="zoomCard">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-zoom">💻</div>
+          Zoom / System Audio
+        </div>
+        <span class="badge badge-idle" id="zoomBadge">IDLE</span>
+      </div>
+      <div class="visualizer-wrap">
+        <canvas id="zoomCanvas"></canvas>
+        <div class="viz-label">System Audio</div>
+        <div class="viz-size" id="zoomSize"></div>
+      </div>
+      <div class="level-meter">
+        <label>Level</label>
+        <div class="meter-bar"><div class="meter-fill" id="zoomMeter"></div></div>
+        <span class="meter-db" id="zoomDb">-∞ dB</span>
+      </div>
+      <div class="timer-display" id="zoomTimer">00:00:00</div>
+      <div class="timer-sub" id="zoomTimerSub">Capture Zoom & system audio</div>
+      <div class="controls">
+        <button class="btn btn-zoom" id="zoomStartBtn" onclick="toggleZoomRecording()">● Start Zoom Capture</button>
+        <button class="btn btn-ghost btn-sm" id="zoomPauseBtn" onclick="pauseZoomRecording()" style="display:none;">⏸ Pause</button>
+      </div>
+      <div class="info-banner" style="margin-top:16px;">
+        <strong>🚀 Desktop Advantage:</strong> Zoom/system audio capture starts <strong>instantly</strong> — no screen-share dialog needed! All system audio is captured at 48kHz crystal-clear digital quality via loopback.
+      </div>
+    </div>
+
+    <!-- SCHEDULE CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-schedule">⏰</div>
+          Office Schedule
+        </div>
+        <div class="toggle" id="scheduleToggle" onclick="toggleSchedule()"></div>
+      </div>
+      <div class="input-group">
+        <label>Office Hours</label>
+        <div class="input-row">
+          <input type="time" id="scheduleStart" value="09:00" onchange="saveSettings()">
+          <span style="color:var(--text-muted); font-size:0.8rem;">to</span>
+          <input type="time" id="scheduleEnd" value="18:00" onchange="saveSettings()">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Active Days</label>
+        <div class="days-row">
+          <button class="day-btn active" data-day="1" onclick="toggleDay(this)">M</button>
+          <button class="day-btn active" data-day="2" onclick="toggleDay(this)">T</button>
+          <button class="day-btn active" data-day="3" onclick="toggleDay(this)">W</button>
+          <button class="day-btn active" data-day="4" onclick="toggleDay(this)">T</button>
+          <button class="day-btn active" data-day="5" onclick="toggleDay(this)">F</button>
+          <button class="day-btn" data-day="6" onclick="toggleDay(this)">S</button>
+          <button class="day-btn" data-day="0" onclick="toggleDay(this)">S</button>
+        </div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto-start Mic recording</span>
+        <div class="toggle active" id="autoMicToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto-start Zoom capture</span>
+        <div class="toggle" id="autoZoomToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto-stop at end of hours</span>
+        <div class="toggle active" id="autoStopToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+    </div>
+
+    <!-- SAVE TO PC CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon" style="background: rgba(16,185,129,0.12);">📂</div>
+          Save to PC
+        </div>
+        <span class="badge" id="folderBadge" style="background:rgba(16,185,129,0.15);color:var(--success);">ACTIVE</span>
+      </div>
+      <div class="folder-display">
+        <div class="folder-icon">✅</div>
+        <div class="folder-text">Recordings auto-save to your Documents folder</div>
+        <div class="folder-path" id="folderPath">📁 Loading...</div>
+        <button class="btn btn-ghost btn-sm folder-btn" onclick="openSaveFolder()">📂 Open in Explorer</button>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto-save Mic recordings to PC</span>
+        <div class="toggle active" id="autoSaveMicToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto-save Zoom recordings to PC</span>
+        <div class="toggle active" id="autoSaveZoomToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Start with Windows (silent)</span>
+        <div class="toggle" id="autoLaunchToggle" onclick="toggleAutoLaunch()"></div>
+      </div>
+      <div class="info-banner">
+        <strong>Desktop mode:</strong> Every finished recording is automatically saved as a real file directly to your Documents\SoundDesk folder. Mic and Zoom recordings are organized in separate subfolders.
+      </div>
+    </div>
+
+    <!-- SETTINGS CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-settings">⚙️</div>
+          Recording Settings
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Audio Quality</label>
+        <div class="quality-options">
+          <div class="q-opt" data-bitrate="96000" onclick="selectQuality(this)">Standard<div class="q-sub">96 kbps</div></div>
+          <div class="q-opt active" data-bitrate="192000" onclick="selectQuality(this)">High<div class="q-sub">192 kbps</div></div>
+          <div class="q-opt" data-bitrate="320000" onclick="selectQuality(this)">Studio<div class="q-sub">320 kbps</div></div>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Output Format</label>
+        <select id="formatSelect" onchange="saveSettings()">
+          <option value="audio/webm;codecs=opus">WebM Opus (Recommended)</option>
+          <option value="audio/webm">WebM</option>
+          <option value="audio/ogg;codecs=opus">OGG Opus</option>
+        </select>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Noise suppression</span>
+        <div class="toggle active" id="noiseToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Echo cancellation</span>
+        <div class="toggle active" id="echoToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Auto gain control</span>
+        <div class="toggle active" id="agcToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Split long recordings (per hour)</span>
+        <div class="toggle active" id="splitToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Desktop notifications</span>
+        <div class="toggle active" id="notifToggle" onclick="this.classList.toggle('active'); saveSettings();"></div>
+      </div>
+    </div>
+
+    <!-- MIC RECORDINGS ARCHIVE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-mic">📁</div>
+          Mic Recordings
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm" onclick="openSaveFolder('mic')">📂 Open Folder</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearRecordings('mic')">🗑 Clear</button>
+        </div>
+      </div>
+      <div class="recordings-list" id="micRecordings">
+        <div class="rec-empty">
+          <div class="empty-icon">🎤</div>
+          No microphone recordings yet.<br>Start recording to see them here.
+        </div>
+      </div>
+    </div>
+
+    <!-- ZOOM RECORDINGS ARCHIVE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-zoom">📂</div>
+          Zoom / Meeting Recordings
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm" onclick="openSaveFolder('zoom')">📂 Open Folder</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearRecordings('zoom')">🗑 Clear</button>
+        </div>
+      </div>
+      <div class="recordings-list" id="zoomRecordings">
+        <div class="rec-empty">
+          <div class="empty-icon">💻</div>
+          No Zoom recordings yet.<br>Start system capture to record meetings.
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY LOG -->
+    <div class="card card-full">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="icon icon-log">📋</div>
+          Activity Log
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear Log</button>
+      </div>
+      <div class="log-list" id="activityLog">
+        <div class="rec-empty" style="padding:20px;">
+          <div class="empty-icon">📋</div>
+          Activity log is empty.
+        </div>
+      </div>
+      <div class="storage-bar">
+        <div class="storage-header">
+          <span class="storage-label">IndexedDB Storage</span>
+          <span class="storage-value" id="dbStorageText">Calculating...</span>
+        </div>
+        <div class="storage-track">
+          <div class="storage-fill" id="dbStorageFill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// =====================================================================
+// INDEXEDDB — PERSISTENT STORAGE
+// =====================================================================
+const DB_NAME = 'SoundDeskDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'recordings';
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        const store = database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        store.createIndex('type', 'type', { unique: false });
+        store.createIndex('date', 'date', { unique: false });
+      }
+    };
+    request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbPut(record) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const entry = {
+        id: record.id, type: record.type, name: record.name,
+        data: reader.result, size: record.size,
+        duration: record.duration, date: record.date.toISOString(),
+        mimeType: record.mimeType
+      };
+      const req = store.put(entry);
+      req.onsuccess = () => resolve();
+      req.onerror = (e) => reject(e.target.error);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(record.blob);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const req = tx.objectStore(STORE_NAME).delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbClearType(type) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const index = store.index('type');
+    const req = index.openCursor(IDBKeyRange.only(type));
+    req.onsuccess = (e) => {
+      const cursor = e.target.result;
+      if (cursor) { cursor.delete(); cursor.continue(); } else { resolve(); }
+    };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function loadRecordingsFromDB() {
+  try {
+    const entries = await dbGetAll();
+    entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+    for (const entry of entries) {
+      const blob = new Blob([entry.data], { type: entry.mimeType });
+      const url = URL.createObjectURL(blob);
+      const rec = { id: entry.id, type: entry.type, name: entry.name, url, blob, size: entry.size, duration: entry.duration, date: new Date(entry.date), mimeType: entry.mimeType };
+      if (entry.type === 'mic') state.mic.recordings.push(rec);
+      else state.zoom.recordings.push(rec);
+    }
+    renderRecordings('mic'); renderRecordings('zoom');
+    updateStats(); updateStorageInfo();
+    if (entries.length > 0) addLog('info', `Loaded ${entries.length} recording(s) from persistent storage`);
+  } catch (err) { console.error('Failed to load from IndexedDB:', err); addLog('error', 'Failed to load recordings from storage'); }
+}
+
+async function updateStorageInfo() {
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      const used = est.usage || 0;
+      const quota = est.quota || 0;
+      const pct = quota > 0 ? ((used / quota) * 100).toFixed(1) : 0;
+      document.getElementById('dbStorageText').textContent = `${formatFileSize(used)} / ${formatFileSize(quota)} (${pct}%)`;
+      document.getElementById('dbStorageFill').style.width = Math.min(pct, 100) + '%';
+    }
+  } catch (e) {}
+}
+
+// =====================================================================
+// STATE
+// =====================================================================
+const state = {
+  mic: { recording: false, paused: false, mediaRecorder: null, stream: null, audioContext: null, analyser: null, dataArray: null, chunks: [], currentSize: 0, startTime: null, elapsed: 0, timerInterval: null, animFrameId: null, splitInterval: null, recordings: [] },
+  zoom: { recording: false, paused: false, mediaRecorder: null, stream: null, audioContext: null, analyser: null, dataArray: null, chunks: [], currentSize: 0, startTime: null, elapsed: 0, timerInterval: null, animFrameId: null, splitInterval: null, recordings: [] },
+  schedule: { enabled: false, startTime: '09:00', endTime: '18:00', days: [1,2,3,4,5], autoMic: true, autoZoom: false, autoStop: true, checkInterval: null, zoomReminderShown: false },
+  settings: { bitrate: 192000, format: 'audio/webm;codecs=opus', noiseSuppression: true, echoCancellation: true, autoGainControl: true, splitHourly: true, notifications: true },
+  log: []
+};
+
+// =====================================================================
+// UTILITIES
+// =====================================================================
+function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = Math.floor(seconds % 60);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function formatDuration(ms) { return formatTime(ms / 1000); }
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  if (bytes < 1073741824) return (bytes/1048576).toFixed(1) + ' MB';
+  return (bytes/1073741824).toFixed(2) + ' GB';
+}
+function getTimestamp() { return new Date().toISOString().replace(/[:.]/g, '-').slice(0,19); }
+function getFriendlyDate(d) { return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }); }
+function getSupportedMimeType() {
+  const types = [state.settings.format, 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg'];
+  for (const t of types) { if (MediaRecorder.isTypeSupported(t)) return t; }
+  return '';
+}
+function getFileExtension(mime) {
+  if (mime.includes('webm')) return 'webm';
+  if (mime.includes('ogg')) return 'ogg';
+  return 'webm';
+}
+
+// =====================================================================
+// ACTIVITY LOG
+// =====================================================================
+function addLog(type, message) {
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: false });
+  const icons = { info: '📌', success: '✅', error: '❌', mic: '🎤', zoom: '💻', schedule: '⏰', save: '💾' };
+  state.log.unshift({ time: timeStr, icon: icons[type] || 'ℹ️', message, ts: now.getTime() });
+  if (state.log.length > 200) state.log.length = 200;
+  renderLog();
+}
+
+function renderLog() {
+  const container = document.getElementById('activityLog');
+  if (state.log.length === 0) { container.innerHTML = '<div class="rec-empty" style="padding:20px;"><div class="empty-icon">📋</div>Activity log is empty.</div>'; return; }
+  container.innerHTML = state.log.slice(0, 50).map(e => `<div class="log-entry"><span class="log-time">${e.time}</span><span class="log-icon">${e.icon}</span><span class="log-msg">${e.message}</span></div>`).join('');
+}
+
+function clearLog() { state.log.length = 0; renderLog(); }
+
+// =====================================================================
+// TOAST & NOTIFICATIONS
+// =====================================================================
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icons = { info: 'ℹ️', success: '✅', error: '❌', warning: '⚠️' };
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100%)'; toast.style.transition = '0.3s ease-in'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function sendNotification(title, body) {
+  if (!state.settings.notifications) return;
+  if (window.electronAPI) {
+    window.electronAPI.showNotification(title, body);
+  }
+}
+
+// =====================================================================
+// ELECTRON IPC — SAVE TO PC
+// =====================================================================
+async function saveFileToPC(blob, filename, type) {
+  if (!window.electronAPI) return false;
+  const autoSaveMic = document.getElementById('autoSaveMicToggle').classList.contains('active');
+  const autoSaveZoom = document.getElementById('autoSaveZoomToggle').classList.contains('active');
+  if (type === 'mic' && !autoSaveMic) return false;
+  if (type === 'zoom' && !autoSaveZoom) return false;
+
+  try {
+    const arrayBuffer = await blob.arrayBuffer();
+    const result = await window.electronAPI.saveFile(arrayBuffer, filename, type);
+    if (result.success) {
+      addLog('save', `💾 Saved to PC: ${result.path} (${formatFileSize(result.size)})`);
+      showToast(`Saved to PC: ${filename}`, 'success');
+      return true;
+    } else {
+      addLog('error', `PC save failed: ${result.error}`);
+      showToast(`PC save failed: ${result.error}`, 'error');
+      return false;
+    }
+  } catch (err) {
+    console.error('File save failed:', err);
+    addLog('error', `PC save error: ${err.message}`);
+    return false;
+  }
+}
+
+function openSaveFolder(subfolder) {
+  if (window.electronAPI) window.electronAPI.openSaveFolder(subfolder || '');
+}
+
+async function toggleAutoLaunch() {
+  const toggle = document.getElementById('autoLaunchToggle');
+  toggle.classList.toggle('active');
+  const enabled = toggle.classList.contains('active');
+  if (window.electronAPI) window.electronAPI.setAutoLaunch(enabled);
+  saveSettings();
+  addLog('info', enabled ? 'Auto-launch enabled — SoundDesk will start with Windows' : 'Auto-launch disabled');
+  showToast(enabled ? 'Will start with Windows' : 'Auto-launch disabled', 'info');
+}
+
+// =====================================================================
+// TRAY STATUS UPDATE
+// =====================================================================
+function updateTrayStatus() {
+  if (window.electronAPI) {
+    window.electronAPI.updateTray({
+      micRecording: state.mic.recording,
+      zoomRecording: state.zoom.recording
+    });
+  }
+}
+
+// =====================================================================
+// CLOCK
+// =====================================================================
+function updateClock() { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US', { hour12: false }); }
+setInterval(updateClock, 1000);
+updateClock();
+
+// =====================================================================
+// VISUALIZER & METERS
+// =====================================================================
+function initVisualizer(canvasId, analyser, dataArray, color, key) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * 2; canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(2, 2);
+  function draw() {
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    analyser.getByteTimeDomainData(dataArray);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 0.5;
+    for (let i = 0; i < 5; i++) { const y = (h / 5) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.lineWidth = 1.8; ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 6; ctx.beginPath();
+    const sliceWidth = w / dataArray.length; let x = 0;
+    for (let i = 0; i < dataArray.length; i++) { const v = dataArray[i] / 128.0; const y = (v * h) / 2; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); x += sliceWidth; }
+    ctx.lineTo(w, h / 2); ctx.stroke(); ctx.shadowBlur = 0;
+    state[key].animFrameId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function updateMeter(analyser, dataArray, meterId, dbId) {
+  if (!analyser) return;
+  analyser.getByteFrequencyData(dataArray);
+  let sum = 0; for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+  const avg = sum / dataArray.length;
+  const pct = Math.min(100, (avg / 255) * 100 * 1.8);
+  const dbVal = avg > 0 ? (20 * Math.log10(avg / 255)).toFixed(1) : '-∞';
+  document.getElementById(meterId).style.width = pct + '%';
+  document.getElementById(dbId).textContent = dbVal + ' dB';
+}
+
+setInterval(() => {
+  if (state.mic.recording && state.mic.analyser) updateMeter(state.mic.analyser, state.mic.dataArray, 'micMeter', 'micDb');
+  if (state.zoom.recording && state.zoom.analyser) updateMeter(state.zoom.analyser, state.zoom.dataArray, 'zoomMeter', 'zoomDb');
+}, 80);
+
+// =====================================================================
+// MIC RECORDING
+// =====================================================================
+async function toggleMicRecording() {
+  if (state.mic.recording) stopMicRecording();
+  else await startMicRecording();
+}
+
+async function startMicRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, sampleRate: 48000, noiseSuppression: state.settings.noiseSuppression, echoCancellation: state.settings.echoCancellation, autoGainControl: state.settings.autoGainControl }
+    });
+    state.mic.stream = stream;
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+    state.mic.audioContext = audioContext;
+    const source = audioContext.createMediaStreamSource(stream);
+    const analyser = audioContext.createAnalyser(); analyser.fftSize = 2048;
+    source.connect(analyser);
+    state.mic.analyser = analyser;
+    state.mic.dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    const mimeType = getSupportedMimeType();
+    if (!mimeType) { showToast('No supported audio format found.', 'error'); return; }
+    const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: state.settings.bitrate });
+    state.mic.mediaRecorder = recorder;
+    state.mic.chunks = []; state.mic.currentSize = 0;
+
+    recorder.ondataavailable = (e) => { if (e.data.size > 0) { state.mic.chunks.push(e.data); state.mic.currentSize += e.data.size; document.getElementById('micSize').textContent = formatFileSize(state.mic.currentSize); } };
+    recorder.onstop = () => saveMicRecording();
+    recorder.start(1000);
+    state.mic.recording = true; state.mic.paused = false;
+    state.mic.startTime = Date.now(); state.mic.elapsed = 0;
+
+    state.mic.timerInterval = setInterval(() => {
+      if (!state.mic.paused) { state.mic.elapsed = Date.now() - state.mic.startTime; document.getElementById('micTimer').textContent = formatDuration(state.mic.elapsed); }
+    }, 200);
+
+    if (state.settings.splitHourly) {
+      state.mic.splitInterval = setInterval(() => {
+        if (state.mic.recording && !state.mic.paused) {
+          state.mic.mediaRecorder.stop();
+          setTimeout(() => {
+            if (!state.mic.stream || state.mic.stream.getTracks().every(t => t.readyState === 'ended')) return;
+            state.mic.chunks = []; state.mic.currentSize = 0;
+            const mt = getSupportedMimeType();
+            const rec2 = new MediaRecorder(state.mic.stream, { mimeType: mt, audioBitsPerSecond: state.settings.bitrate });
+            rec2.ondataavailable = (e) => { if (e.data.size > 0) { state.mic.chunks.push(e.data); state.mic.currentSize += e.data.size; } };
+            rec2.onstop = () => saveMicRecording();
+            state.mic.mediaRecorder = rec2; rec2.start(1000);
+            addLog('mic', 'Mic recording split — hourly segment saved');
+          }, 100);
+        }
+      }, 3600000);
+    }
+
+    initVisualizer('micCanvas', analyser, state.mic.dataArray, '#3b82f6', 'mic');
+    updateMicUI(); updateGlobalStatus(); updateTrayStatus();
+    addLog('mic', 'Microphone recording started');
+    showToast('Microphone recording started', 'success');
+    sendNotification('SoundDesk', 'Microphone recording started');
+    document.getElementById('micCard').classList.add('recording-active');
+  } catch (err) {
+    console.error(err);
+    addLog('error', 'Mic access denied: ' + err.message);
+    showToast('Mic access denied: ' + err.message, 'error');
+  }
+}
+
+function stopMicRecording() {
+  if (state.mic.mediaRecorder && state.mic.mediaRecorder.state !== 'inactive') state.mic.mediaRecorder.stop();
+  if (state.mic.stream) state.mic.stream.getTracks().forEach(t => t.stop());
+  if (state.mic.audioContext) state.mic.audioContext.close().catch(() => {});
+  clearInterval(state.mic.timerInterval); clearInterval(state.mic.splitInterval);
+  if (state.mic.animFrameId) cancelAnimationFrame(state.mic.animFrameId);
+  state.mic.recording = false; state.mic.paused = false;
+  document.getElementById('micTimer').textContent = '00:00:00';
+  document.getElementById('micTimerSub').textContent = 'Ready to record';
+  document.getElementById('micMeter').style.width = '0%';
+  document.getElementById('micDb').textContent = '-∞ dB';
+  document.getElementById('micSize').textContent = '';
+  document.getElementById('micCard').classList.remove('recording-active');
+  clearCanvas('micCanvas');
+  updateMicUI(); updateGlobalStatus(); updateTrayStatus();
+  addLog('mic', `Microphone recording stopped (${formatDuration(state.mic.elapsed)})`);
+  showToast('Microphone recording stopped & saved', 'success');
+  sendNotification('SoundDesk', 'Mic recording saved');
+}
+
+function pauseMicRecording() {
+  if (!state.mic.recording) return;
+  if (state.mic.paused) {
+    state.mic.mediaRecorder.resume(); state.mic.paused = false;
+    state.mic.startTime = Date.now() - state.mic.elapsed;
+    document.getElementById('micPauseBtn').innerHTML = '⏸ Pause';
+    addLog('mic', 'Mic recording resumed');
+  } else {
+    state.mic.mediaRecorder.pause(); state.mic.paused = true;
+    document.getElementById('micPauseBtn').innerHTML = '▶ Resume';
+    addLog('mic', 'Mic recording paused');
+  }
+  updateMicUI();
+}
+
+async function saveMicRecording() {
+  if (state.mic.chunks.length === 0) return;
+  const mimeType = getSupportedMimeType();
+  const blob = new Blob(state.mic.chunks, { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const ext = getFileExtension(mimeType);
+  const rec = { id: Date.now(), type: 'mic', name: `Mic_${getTimestamp()}.${ext}`, url, blob, size: blob.size, duration: state.mic.elapsed, date: new Date(), mimeType };
+  state.mic.recordings.unshift(rec);
+  renderRecordings('mic'); updateStats();
+  state.mic.chunks = []; state.mic.currentSize = 0;
+
+  try { await dbPut(rec); await updateStorageInfo(); addLog('save', `Mic recording saved: ${rec.name} (${formatFileSize(rec.size)})`); }
+  catch (err) { console.error('IndexedDB save failed:', err); addLog('error', 'IndexedDB save failed'); }
+
+  await saveFileToPC(blob, rec.name, 'mic');
+}
+
+function updateMicUI() {
+  const btn = document.getElementById('micStartBtn');
+  const pauseBtn = document.getElementById('micPauseBtn');
+  const badge = document.getElementById('micBadge');
+  if (state.mic.recording) {
+    btn.className = 'btn btn-danger'; btn.innerHTML = '■ Stop Recording';
+    pauseBtn.style.display = 'inline-flex';
+    badge.className = 'badge badge-rec'; badge.textContent = state.mic.paused ? 'PAUSED' : 'REC';
+    document.getElementById('micTimerSub').textContent = state.mic.paused ? 'Paused' : 'Recording...';
+  } else {
+    btn.className = 'btn btn-primary'; btn.innerHTML = '● Start Recording';
+    pauseBtn.style.display = 'none';
+    badge.className = 'badge badge-idle'; badge.textContent = 'IDLE';
+  }
+}
+
+// =====================================================================
+// ZOOM / SYSTEM AUDIO RECORDING
+// =====================================================================
+async function toggleZoomRecording() {
+  if (state.zoom.recording) stopZoomRecording();
+  else await startZoomRecording();
+}
+
+async function startZoomRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { width: 1, height: 1, frameRate: 1 },
+      audio: { channelCount: 2, sampleRate: 48000, noiseSuppression: false, echoCancellation: false, autoGainControl: false }
+    });
+
+    const audioTracks = stream.getAudioTracks();
+    if (audioTracks.length === 0) {
+      stream.getTracks().forEach(t => t.stop());
+      showToast('No system audio detected.', 'error');
+      addLog('error', 'Zoom capture failed: No audio track');
+      return;
+    }
+
+    stream.getVideoTracks().forEach(t => t.stop());
+    const audioStream = new MediaStream(audioTracks);
+    state.zoom.stream = stream;
+
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+    state.zoom.audioContext = audioContext;
+    const source = audioContext.createMediaStreamSource(audioStream);
+    const analyser = audioContext.createAnalyser(); analyser.fftSize = 2048;
+    source.connect(analyser);
+    state.zoom.analyser = analyser;
+    state.zoom.dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    const mimeType = getSupportedMimeType();
+    const recorder = new MediaRecorder(audioStream, { mimeType, audioBitsPerSecond: state.settings.bitrate });
+    state.zoom.mediaRecorder = recorder;
+    state.zoom.chunks = []; state.zoom.currentSize = 0;
+
+    recorder.ondataavailable = (e) => { if (e.data.size > 0) { state.zoom.chunks.push(e.data); state.zoom.currentSize += e.data.size; document.getElementById('zoomSize').textContent = formatFileSize(state.zoom.currentSize); } };
+    recorder.onstop = () => saveZoomRecording();
+
+    audioTracks[0].onended = () => {
+      if (state.zoom.recording) { stopZoomRecording(); addLog('zoom', 'System audio sharing ended'); showToast('System audio ended — recording saved.', 'info'); }
+    };
+
+    recorder.start(1000);
+    state.zoom.recording = true; state.zoom.paused = false;
+    state.zoom.startTime = Date.now(); state.zoom.elapsed = 0;
+
+    state.zoom.timerInterval = setInterval(() => {
+      if (!state.zoom.paused) { state.zoom.elapsed = Date.now() - state.zoom.startTime; document.getElementById('zoomTimer').textContent = formatDuration(state.zoom.elapsed); }
+    }, 200);
+
+    if (state.settings.splitHourly) {
+      state.zoom.splitInterval = setInterval(() => {
+        if (state.zoom.recording && !state.zoom.paused) {
+          state.zoom.mediaRecorder.stop();
+          setTimeout(() => {
+            const aTracks = state.zoom.stream ? state.zoom.stream.getAudioTracks() : [];
+            if (aTracks.length === 0 || aTracks.every(t => t.readyState === 'ended')) return;
+            state.zoom.chunks = []; state.zoom.currentSize = 0;
+            const mt = getSupportedMimeType();
+            const rec2 = new MediaRecorder(new MediaStream(aTracks), { mimeType: mt, audioBitsPerSecond: state.settings.bitrate });
+            rec2.ondataavailable = (e) => { if (e.data.size > 0) { state.zoom.chunks.push(e.data); state.zoom.currentSize += e.data.size; } };
+            rec2.onstop = () => saveZoomRecording();
+            state.zoom.mediaRecorder = rec2; rec2.start(1000);
+            addLog('zoom', 'Zoom recording split — hourly segment saved');
+          }, 100);
+        }
+      }, 3600000);
+    }
+
+    initVisualizer('zoomCanvas', analyser, state.zoom.dataArray, '#2d8cff', 'zoom');
+    updateZoomUI(); updateGlobalStatus(); updateTrayStatus();
+    addLog('zoom', 'Zoom / System audio capture started');
+    showToast('System / Zoom audio capture started', 'success');
+    sendNotification('SoundDesk', 'Zoom audio capture started');
+    document.getElementById('zoomCard').classList.add('zoom-active');
+  } catch (err) {
+    console.error(err);
+    if (err.name === 'NotAllowedError') {
+      showToast('Capture cancelled.', 'error');
+      addLog('error', 'Zoom capture: cancelled');
+    } else {
+      showToast('System audio capture failed: ' + err.message, 'error');
+      addLog('error', 'Zoom capture failed: ' + err.message);
+    }
+  }
+}
+
+function stopZoomRecording() {
+  if (state.zoom.mediaRecorder && state.zoom.mediaRecorder.state !== 'inactive') state.zoom.mediaRecorder.stop();
+  if (state.zoom.stream) state.zoom.stream.getTracks().forEach(t => t.stop());
+  if (state.zoom.audioContext) state.zoom.audioContext.close().catch(() => {});
+  clearInterval(state.zoom.timerInterval); clearInterval(state.zoom.splitInterval);
+  if (state.zoom.animFrameId) cancelAnimationFrame(state.zoom.animFrameId);
+  state.zoom.recording = false; state.zoom.paused = false;
+  document.getElementById('zoomTimer').textContent = '00:00:00';
+  document.getElementById('zoomTimerSub').textContent = 'Capture Zoom & system audio';
+  document.getElementById('zoomMeter').style.width = '0%';
+  document.getElementById('zoomDb').textContent = '-∞ dB';
+  document.getElementById('zoomSize').textContent = '';
+  document.getElementById('zoomCard').classList.remove('zoom-active');
+  clearCanvas('zoomCanvas');
+  updateZoomUI(); updateGlobalStatus(); updateTrayStatus();
+  addLog('zoom', `Zoom recording stopped (${formatDuration(state.zoom.elapsed)})`);
+  showToast('Zoom recording stopped & saved', 'success');
+  sendNotification('SoundDesk', 'Zoom recording saved');
+}
+
+function pauseZoomRecording() {
+  if (!state.zoom.recording) return;
+  if (state.zoom.paused) {
+    state.zoom.mediaRecorder.resume(); state.zoom.paused = false;
+    state.zoom.startTime = Date.now() - state.zoom.elapsed;
+    document.getElementById('zoomPauseBtn').innerHTML = '⏸ Pause';
+    addLog('zoom', 'Zoom recording resumed');
+  } else {
+    state.zoom.mediaRecorder.pause(); state.zoom.paused = true;
+    document.getElementById('zoomPauseBtn').innerHTML = '▶ Resume';
+    addLog('zoom', 'Zoom recording paused');
+  }
+  updateZoomUI();
+}
+
+async function saveZoomRecording() {
+  if (state.zoom.chunks.length === 0) return;
+  const mimeType = getSupportedMimeType();
+  const blob = new Blob(state.zoom.chunks, { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const ext = getFileExtension(mimeType);
+  const rec = { id: Date.now(), type: 'zoom', name: `Zoom_Meeting_${getTimestamp()}.${ext}`, url, blob, size: blob.size, duration: state.zoom.elapsed, date: new Date(), mimeType };
+  state.zoom.recordings.unshift(rec);
+  renderRecordings('zoom'); updateStats();
+  state.zoom.chunks = []; state.zoom.currentSize = 0;
+
+  try { await dbPut(rec); await updateStorageInfo(); addLog('save', `Zoom recording saved: ${rec.name} (${formatFileSize(rec.size)})`); }
+  catch (err) { console.error('IndexedDB save failed:', err); addLog('error', 'IndexedDB save failed'); }
+
+  await saveFileToPC(blob, rec.name, 'zoom');
+}
+
+function updateZoomUI() {
+  const btn = document.getElementById('zoomStartBtn');
+  const pauseBtn = document.getElementById('zoomPauseBtn');
+  const badge = document.getElementById('zoomBadge');
+  if (state.zoom.recording) {
+    btn.className = 'btn btn-danger'; btn.innerHTML = '■ Stop Capture';
+    pauseBtn.style.display = 'inline-flex';
+    badge.className = 'badge badge-zoom'; badge.textContent = state.zoom.paused ? 'PAUSED' : 'CAPTURING';
+    document.getElementById('zoomTimerSub').textContent = state.zoom.paused ? 'Paused' : 'Capturing system audio...';
+  } else {
+    btn.className = 'btn btn-zoom'; btn.innerHTML = '● Start Zoom Capture';
+    pauseBtn.style.display = 'none';
+    badge.className = 'badge badge-idle'; badge.textContent = 'IDLE';
+  }
+}
+
+// =====================================================================
+// HELPERS
+// =====================================================================
+function clearCanvas(id) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function updateGlobalStatus() {
+  const pill = document.getElementById('globalStatus');
+  const text = document.getElementById('globalStatusText');
+  if (state.mic.recording || state.zoom.recording) {
+    pill.className = 'status-pill recording';
+    const parts = [];
+    if (state.mic.recording) parts.push('Mic');
+    if (state.zoom.recording) parts.push('Zoom');
+    text.textContent = 'Recording: ' + parts.join(' + ');
+    document.title = '🔴 REC — SoundDesk';
+  } else if (state.schedule.enabled) {
+    pill.className = 'status-pill scheduled';
+    text.textContent = 'Scheduled';
+    document.title = '⏰ Scheduled — SoundDesk';
+  } else {
+    pill.className = 'status-pill';
+    text.textContent = 'Idle';
+    document.title = 'SoundDesk — Professional Office Recorder';
+  }
+}
+
+// =====================================================================
+// RECORDINGS RENDERING
+// =====================================================================
+function renderRecordings(type) {
+  const container = document.getElementById(type === 'mic' ? 'micRecordings' : 'zoomRecordings');
+  const recordings = type === 'mic' ? state.mic.recordings : state.zoom.recordings;
+  if (recordings.length === 0) {
+    container.innerHTML = `<div class="rec-empty"><div class="empty-icon">${type === 'mic' ? '🎤' : '💻'}</div>No ${type === 'mic' ? 'microphone' : 'Zoom'} recordings yet.</div>`;
+    return;
+  }
+  container.innerHTML = recordings.map(rec => `
+    <div class="rec-item" id="rec-${rec.id}">
+      <div class="rec-icon ${type}-type">${type === 'mic' ? '🎤' : '💻'}</div>
+      <div class="rec-info">
+        <div class="rec-name">${rec.name}</div>
+        <div class="rec-meta">${getFriendlyDate(rec.date)} · ${formatDuration(rec.duration)} · ${formatFileSize(rec.size)}</div>
+        <div class="inline-player" id="player-${rec.id}"><audio controls preload="none" src="${rec.url}"></audio></div>
+      </div>
+      <div class="rec-actions">
+        <button class="btn btn-ghost btn-icon" title="Play" onclick="togglePlayer(${rec.id})">▶</button>
+        <button class="btn btn-ghost btn-icon" title="Download" onclick="downloadRec(${rec.id}, '${type}')">💾</button>
+        <button class="btn btn-ghost btn-icon" title="Delete" onclick="deleteRec(${rec.id}, '${type}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function togglePlayer(id) {
+  const player = document.getElementById(`player-${id}`);
+  if (player) { const wasVisible = player.classList.contains('visible'); player.classList.toggle('visible'); const audio = player.querySelector('audio'); if (!wasVisible) audio.play().catch(() => {}); else audio.pause(); }
+}
+
+function downloadRec(id, type) {
+  const recordings = type === 'mic' ? state.mic.recordings : state.zoom.recordings;
+  const rec = recordings.find(r => r.id === id);
+  if (!rec) return;
+  const a = document.createElement('a'); a.href = rec.url; a.download = rec.name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  addLog('save', `Downloaded: ${rec.name}`);
+}
+
+async function deleteRec(id, type) {
+  const recordings = type === 'mic' ? state.mic.recordings : state.zoom.recordings;
+  const idx = recordings.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const name = recordings[idx].name;
+  URL.revokeObjectURL(recordings[idx].url);
+  recordings.splice(idx, 1);
+  renderRecordings(type); updateStats();
+  try { await dbDelete(id); await updateStorageInfo(); } catch(e) {}
+  addLog('info', `Deleted: ${name}`);
+}
+
+async function clearRecordings(type) {
+  const recordings = type === 'mic' ? state.mic.recordings : state.zoom.recordings;
+  if (recordings.length === 0) return;
+  const count = recordings.length;
+  recordings.forEach(r => URL.revokeObjectURL(r.url));
+  recordings.length = 0;
+  renderRecordings(type); updateStats();
+  try { await dbClearType(type); await updateStorageInfo(); } catch(e) {}
+  addLog('info', `Cleared ${count} ${type === 'mic' ? 'mic' : 'Zoom'} recording(s)`);
+}
+
+// =====================================================================
+// STATS
+// =====================================================================
+function updateStats() {
+  const micCount = state.mic.recordings.length;
+  const zoomCount = state.zoom.recordings.length;
+  document.getElementById('statTotalRec').textContent = micCount + zoomCount;
+  document.getElementById('statMicRec').textContent = micCount;
+  document.getElementById('statZoomRec').textContent = zoomCount;
+  let totalMs = 0, totalBytes = 0;
+  state.mic.recordings.forEach(r => { totalMs += r.duration; totalBytes += r.size; });
+  state.zoom.recordings.forEach(r => { totalMs += r.duration; totalBytes += r.size; });
+  const totalMins = Math.floor(totalMs / 60000);
+  const totalHrs = Math.floor(totalMins / 60);
+  const remMins = totalMins % 60;
+  document.getElementById('statTotalDuration').textContent = totalHrs > 0 ? `${totalHrs}h ${remMins}m` : `${totalMins}m`;
+  document.getElementById('statTotalSize').textContent = formatFileSize(totalBytes);
+}
+
+// =====================================================================
+// SCHEDULE
+// =====================================================================
+function toggleSchedule() {
+  const toggle = document.getElementById('scheduleToggle');
+  toggle.classList.toggle('active');
+  state.schedule.enabled = toggle.classList.contains('active');
+  if (state.schedule.enabled) { startScheduleChecker(); addLog('schedule', 'Office schedule enabled'); showToast('Office schedule enabled', 'success'); }
+  else { clearInterval(state.schedule.checkInterval); state.schedule.zoomReminderShown = false; addLog('schedule', 'Office schedule disabled'); showToast('Office schedule disabled', 'info'); }
+  updateGlobalStatus(); saveSettings();
+}
+
+function toggleDay(el) {
+  el.classList.toggle('active');
+  state.schedule.days = Array.from(document.querySelectorAll('.day-btn.active')).map(b => parseInt(b.dataset.day));
+  saveSettings();
+}
+
+function startScheduleChecker() { clearInterval(state.schedule.checkInterval); state.schedule.checkInterval = setInterval(checkSchedule, 30000); checkSchedule(); }
+
+function checkSchedule() {
+  if (!state.schedule.enabled) return;
+  const now = new Date();
+  const day = now.getDay();
+  const timeStr = now.toTimeString().slice(0, 5);
+  const startTime = document.getElementById('scheduleStart').value;
+  const endTime = document.getElementById('scheduleEnd').value;
+  const autoMic = document.getElementById('autoMicToggle').classList.contains('active');
+  const autoZoom = document.getElementById('autoZoomToggle').classList.contains('active');
+  const autoStop = document.getElementById('autoStopToggle').classList.contains('active');
+  const isActiveDay = state.schedule.days.includes(day);
+  const isWithinHours = timeStr >= startTime && timeStr < endTime;
+
+  if (isActiveDay && isWithinHours) {
+    if (autoMic && !state.mic.recording) { startMicRecording(); addLog('schedule', 'Auto-started mic recording (office hours)'); }
+    if (autoZoom && !state.zoom.recording) { startZoomRecording(); addLog('schedule', 'Auto-started Zoom capture (office hours)'); }
+  } else if (autoStop && isActiveDay) {
+    if (state.mic.recording) { stopMicRecording(); addLog('schedule', 'Auto-stopped mic recording (office hours ended)'); }
+    if (state.zoom.recording) { stopZoomRecording(); addLog('schedule', 'Auto-stopped Zoom recording (office hours ended)'); }
+    state.schedule.zoomReminderShown = false;
+  }
+}
+
+// =====================================================================
+// SETTINGS PERSISTENCE
+// =====================================================================
+function selectQuality(el) {
+  document.querySelectorAll('.q-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  state.settings.bitrate = parseInt(el.dataset.bitrate);
+  saveSettings();
+}
+
+function saveSettings() {
+  const settings = {
+    bitrate: state.settings.bitrate,
+    format: document.getElementById('formatSelect').value,
+    noiseSuppression: document.getElementById('noiseToggle').classList.contains('active'),
+    echoCancellation: document.getElementById('echoToggle').classList.contains('active'),
+    autoGainControl: document.getElementById('agcToggle').classList.contains('active'),
+    splitHourly: document.getElementById('splitToggle').classList.contains('active'),
+    notifications: document.getElementById('notifToggle').classList.contains('active'),
+    scheduleEnabled: document.getElementById('scheduleToggle').classList.contains('active'),
+    scheduleStart: document.getElementById('scheduleStart').value,
+    scheduleEnd: document.getElementById('scheduleEnd').value,
+    scheduleDays: state.schedule.days,
+    autoMic: document.getElementById('autoMicToggle').classList.contains('active'),
+    autoZoom: document.getElementById('autoZoomToggle').classList.contains('active'),
+    autoStop: document.getElementById('autoStopToggle').classList.contains('active'),
+    autoSaveMic: document.getElementById('autoSaveMicToggle').classList.contains('active'),
+    autoSaveZoom: document.getElementById('autoSaveZoomToggle').classList.contains('active'),
+    autoLaunch: document.getElementById('autoLaunchToggle').classList.contains('active')
+  };
+  try { localStorage.setItem('sounddesk_settings', JSON.stringify(settings)); } catch(e) {}
+}
+
+function loadSettings() {
+  try {
+    const data = localStorage.getItem('sounddesk_settings');
+    if (!data) return;
+    const s = JSON.parse(data);
+    state.settings.bitrate = s.bitrate || 192000;
+    document.querySelectorAll('.q-opt').forEach(o => o.classList.toggle('active', parseInt(o.dataset.bitrate) === state.settings.bitrate));
+    if (s.format) { state.settings.format = s.format; document.getElementById('formatSelect').value = s.format; }
+    if (s.noiseSuppression !== undefined) document.getElementById('noiseToggle').classList.toggle('active', s.noiseSuppression);
+    if (s.echoCancellation !== undefined) document.getElementById('echoToggle').classList.toggle('active', s.echoCancellation);
+    if (s.autoGainControl !== undefined) document.getElementById('agcToggle').classList.toggle('active', s.autoGainControl);
+    if (s.splitHourly !== undefined) document.getElementById('splitToggle').classList.toggle('active', s.splitHourly);
+    if (s.notifications !== undefined) { document.getElementById('notifToggle').classList.toggle('active', s.notifications); state.settings.notifications = s.notifications; }
+    if (s.scheduleStart) document.getElementById('scheduleStart').value = s.scheduleStart;
+    if (s.scheduleEnd) document.getElementById('scheduleEnd').value = s.scheduleEnd;
+    if (s.scheduleDays) { state.schedule.days = s.scheduleDays; document.querySelectorAll('.day-btn').forEach(b => b.classList.toggle('active', s.scheduleDays.includes(parseInt(b.dataset.day)))); }
+    if (s.autoMic !== undefined) document.getElementById('autoMicToggle').classList.toggle('active', s.autoMic);
+    if (s.autoZoom !== undefined) document.getElementById('autoZoomToggle').classList.toggle('active', s.autoZoom);
+    if (s.autoStop !== undefined) document.getElementById('autoStopToggle').classList.toggle('active', s.autoStop);
+    if (s.autoSaveMic !== undefined) document.getElementById('autoSaveMicToggle').classList.toggle('active', s.autoSaveMic);
+    if (s.autoSaveZoom !== undefined) document.getElementById('autoSaveZoomToggle').classList.toggle('active', s.autoSaveZoom);
+    if (s.autoLaunch !== undefined) document.getElementById('autoLaunchToggle').classList.toggle('active', s.autoLaunch);
+    if (s.scheduleEnabled) { document.getElementById('scheduleToggle').classList.add('active'); state.schedule.enabled = true; startScheduleChecker(); }
+  } catch(e) {}
+}
+
+// =====================================================================
+// TRAY ACTION LISTENER
+// =====================================================================
+if (window.electronAPI) {
+  window.electronAPI.onTrayAction((action) => {
+    switch(action) {
+      case 'mic-start': if (!state.mic.recording) startMicRecording(); break;
+      case 'mic-stop': if (state.mic.recording) stopMicRecording(); break;
+      case 'zoom-start': if (!state.zoom.recording) startZoomRecording(); break;
+      case 'zoom-stop': if (state.zoom.recording) stopZoomRecording(); break;
+    }
+  });
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+async function init() {
+  addLog('info', 'SoundDesk Desktop initializing...');
+  loadSettings();
+  updateGlobalStatus();
+
+  // Load save folder path
+  if (window.electronAPI) {
+    try {
+      const paths = await window.electronAPI.getSavePath();
+      document.getElementById('folderPath').textContent = '📁 ' + paths.base;
+      document.getElementById('storageText').textContent = paths.base.split('\\').pop() || 'SoundDesk';
+    } catch(e) {}
+
+    // Load auto-launch state
+    try {
+      const autoLaunch = await window.electronAPI.getAutoLaunch();
+      document.getElementById('autoLaunchToggle').classList.toggle('active', autoLaunch);
+    } catch(e) {}
+  }
+
+  try {
+    await openDB();
+    addLog('success', 'IndexedDB connected — recordings will persist across sessions');
+    await loadRecordingsFromDB();
+  } catch (err) {
+    console.error('IndexedDB init failed:', err);
+    addLog('error', 'IndexedDB unavailable');
+  }
+
+  addLog('success', 'SoundDesk Desktop ready — recordings save to Documents\\SoundDesk');
+}
+
+init();
+</script>
+</body>
+</html>
