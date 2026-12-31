@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "description": "Professional silent background office recorder with Zoom meeting capture",
   "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
   "author": "Ahmed",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "33.4.11"
+  }
 }
