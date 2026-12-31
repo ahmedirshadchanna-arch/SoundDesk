@@ -1376,7 +1376,21 @@ function selectQuality(el) {
   saveSettings();
 }
 
+// Copy the recording controls into state.settings, which the recorder reads
+function applyRecordingSettings() {
+  const on = id => document.getElementById(id).classList.contains('active');
+  Object.assign(state.settings, {
+    format: document.getElementById('formatSelect').value,
+    noiseSuppression: on('noiseToggle'),
+    echoCancellation: on('echoToggle'),
+    autoGainControl: on('agcToggle'),
+    splitHourly: on('splitToggle'),
+    notifications: on('notifToggle')
+  });
+}
+
 function saveSettings() {
+  applyRecordingSettings();
   const settings = {
     bitrate: state.settings.bitrate,
     format: document.getElementById('formatSelect').value,
@@ -1421,6 +1435,7 @@ function loadSettings() {
     if (s.autoSaveMic !== undefined) document.getElementById('autoSaveMicToggle').classList.toggle('active', s.autoSaveMic);
     if (s.autoSaveZoom !== undefined) document.getElementById('autoSaveZoomToggle').classList.toggle('active', s.autoSaveZoom);
     if (s.autoLaunch !== undefined) document.getElementById('autoLaunchToggle').classList.toggle('active', s.autoLaunch);
+    applyRecordingSettings();
     if (s.scheduleEnabled) { document.getElementById('scheduleToggle').classList.add('active'); state.schedule.enabled = true; startScheduleChecker(); }
   } catch(e) {}
 }
